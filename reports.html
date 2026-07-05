@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reports - Smart Clinic</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<nav class="navbar"><a href="index.html" class="brand">&#x1F3E5; Smart Clinic Triage</a><div id="navLinks" class="nav-links"></div><div id="userMenu"></div></nav>
+<div class="container">
+  <h3 style="color:#f0f6fc;margin-bottom:16px;">&#x1F4C4; Reports &amp; Export</h3>
+  <div class="row">
+    <div class="col-6">
+      <div class="card">
+        <div class="card-header">&#x1F4CA; Triage Summary</div>
+        <div id="summaryStats"></div>
+      </div>
+      <div class="card">
+        <div class="card-header">&#x1F4E5; Export Options</div>
+        <button onclick="exportCSV()" class="btn btn-outline" style="display:block;width:100%;margin-bottom:6px;justify-content:flex-start;">&#x1F4E5; Export All Triages (CSV)</button>
+        <button onclick="printReport()" class="btn btn-outline" style="display:block;width:100%;margin-bottom:6px;justify-content:flex-start;">&#x1F5A8;&#xFE0F; Print Clinic Report</button>
+      </div>
+    </div>
+    <div class="col-6">
+      <div class="card">
+        <div class="card-header">&#x26A0;&#xFE0F; Triage Guidelines</div>
+        <div style="padding:8px 0;border-bottom:1px solid #21262d;color:#8b949e;"><strong style="color:#f85149;">High Urgency:</strong> Immediate attention. Pneumonia, hypertensive crisis, dengue with bleeding signs.</div>
+        <div style="padding:8px 0;border-bottom:1px solid #21262d;color:#8b949e;"><strong style="color:#d29922;">Medium Urgency:</strong> Prompt care. Malaria, typhoid, high fever with chills.</div>
+        <div style="padding:8px 0;color:#8b949e;"><strong style="color:#3fb950;">Low Urgency:</strong> Routine. Common cold, mild flu, URTI.</div>
+      </div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:8px;">
+    <div class="card-header">&#x1F4CB; All Triage Records</div>
+    <div id="reportTable" style="max-height:400px;overflow-y:auto;"></div>
+  </div>
+</div>
+<div class="footer">Smart Clinic Disease Triage &copy; 2026</div>
+<script src="js/app.js"></script>
+<script>
+if (!APP.requireAuth()) {}
+document.addEventListener('DOMContentLoaded', () => {
+  const logs = APP.getTriageLogs();
+  const high = logs.filter(l=>l.urgency==='High').length, med = logs.filter(l=>l.urgency==='Medium').length, low = logs.filter(l=>l.urgency==='Low').length;
+  const diagCounts = {}; logs.forEach(l => { diagCounts[l.primaryDiagnosis] = (diagCounts[l.primaryDiagnosis]||0)+1; });
+  const topDiag = Object.entries(diagCounts).sort((a,b)=>b[1]-a[1]).slice(0,3).map(d=>d[0]).join(', ') || 'N/A';
+  document.getElementById('summaryStats').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;text-align:center;">
+      <div style="background:#0d1117;border:1px solid #30363d;border-radius:6px;padding:16px;"><div style="font-size:1.8rem;font-weight:700;color:#f85149;">${logs.length}</div><div style="color:#8b949e;font-size:0.85rem;">Total Triages</div></div>
+      <div style="background:#0d1117;border:1px solid #30363d;border-radius:6px;padding:16px;"><div style="font-size:1.8rem;font-weight:700;color:#d29922;">${high}</div><div style="color:#8b949e;font-size:0.85rem;">High Urgency</div></div>
+      <div style="background:#0d1117;border:1px solid #30363d;border-radius:6px;padding:16px;"><div style="font-size:1.8rem;font-weight:700;color:#3fb950;">${low}</div><div style="color:#8b949e;font-size:0.85rem;">Low Urgency</div></div>
+    </div>
+    <div style="margin-top:12px;color:#8b949e;font-size:0.9rem;">Top diagnoses: <strong style="color:#f0f6fc;">${topDiag}</strong></div>
+    ${high > 0 ? `<div class="alert alert-danger" style="margin-top:8px;">&#x1F6C8; ${high} high-urgency case(s) recorded</div>` : ''}
+  `;
+  if (logs.length === 0) { document.getElementById('reportTable').innerHTML = '<div style="text-align:center;padding:30px;color:#8b949e;">No triage records yet</div>'; return; }
+  document.getElementById('reportTable').innerHTML = `<table><thead><tr><th>Patient</th><th>Age</th><th>Diagnosis</th><th>Confidence</th><th>Urgency</th><th>Symptoms</th><th>Date</th></tr></thead><tbody>${
+    logs.slice().reverse().map(l => `<tr><td><small>${l.patient_name}</small></td><td><small>${l.age}</small></td><td><small>${l.primaryDiagnosis}</small></td><td><small>${l.confidence}%</small></td><td><span class="badge ${l.urgency==='High'?'badge-danger':l.urgency==='Medium'?'badge-warning':'badge-success'}">${l.urgency}</span></td><td><small>${l.activeSymptomCount}</small></td><td><small>${APP.formatDate(l.date)}</small></td></tr>`).join('')
+  }</tbody></table>`;
+});
+function exportCSV() {
+  const logs = APP.getTriageLogs();
+  if (logs.length === 0) { alert('No data to export'); return; }
+  let csv = 'PatientName,Age,Gender,Temperature,HeartRate,Duration,BloodPressure,Glucose,Diagnosis,Confidence,Urgency,SymptomCount,Date\n';
+  logs.forEach(l => { csv += `${l.patient_name},${l.age},${l.gender},${l.temperature},${l.heartRate},${l.duration_days},${l.blood_pressure||'Normal'},${l.glucose||'Normal'},${l.primaryDiagnosis},${l.confidence},${l.urgency},${l.activeSymptomCount},${l.date}\n`; });
+  const blob = new Blob([csv], {type:'text/csv'}); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'clinic-triage-logs.csv'; a.click();
+}
+function printReport() {
+  const logs = APP.getTriageLogs();
+  if (logs.length === 0) { alert('No data to print'); return; }
+  const w = window.open('', '_blank');
+  w.document.write(`<html><head><title>Clinic Triage Report</title><style>body{font-family:Arial;padding:40px;color:#333;}h1{color:#f85149;}table{width:100%;border-collapse:collapse;margin-top:20px;}th,td{padding:8px 12px;border:1px solid #ddd;text-align:left;}th{background:#f5f5f5;}.high{color:red;font-weight:bold;}</style></head><body>`);
+  w.document.write(`<h1>&#x1F3E5; Clinic Triage Report</h1><p>Generated: ${new Date().toLocaleDateString()} | Total Cases: ${logs.length}</p>`);
+  w.document.write(`<table><thead><tr><th>Patient</th><th>Age</th><th>Diagnosis</th><th>Confidence</th><th>Urgency</th><th>Date</th></tr></thead><tbody>`);
+  logs.slice().reverse().forEach(l => { w.document.write(`<tr><td>${l.patient_name}</td><td>${l.age}</td><td>${l.primaryDiagnosis}</td><td>${l.confidence}%</td><td class="${l.urgency==='High'?'high':''}">${l.urgency}</td><td>${APP.formatDate(l.date)}</td></tr>`); });
+  w.document.write('</tbody></table></body></html>');
+  w.document.close();
+  setTimeout(() => { w.print(); }, 500);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Clinic - Disease Triage</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<nav class="navbar">
+  <a href="index.html" class="brand">&#x1F3E5; Smart Clinic Triage</a>
+  <div id="userMenu"></div>
+</nav>
+<div class="container">
+  <div class="hero">
+    <h1>Smart Clinic Disease Triage</h1>
+    <p>AI-powered symptom triage system that predicts likely diseases before doctor consultation. Supporting 12 disease classes with 91% accuracy.</p>
+    <div style="margin-top:20px;">
+      <a href="login.html" class="btn btn-danger" style="padding:12px 32px;font-size:1.1rem;">&#x1F510; Get Started</a>
+      <a href="login.html" onclick="localStorage.setItem('ct_guest','1');" class="btn btn-outline" style="padding:12px 32px;font-size:1.1rem;margin-left:8px;">&#x1F50D; View Demo</a>
+    </div>
+  </div>
+  <div class="feature-grid">
+    <div class="feature-card" style="border-color:#f85149;">
+      <div class="icon" style="color:#f85149;">&#x1F3E5;</div>
+      <h3>Symptom Triage</h3>
+      <p>Select symptoms from 30+ indicators and get instant AI diagnosis with confidence scoring.</p>
+    </div>
+    <div class="feature-card" style="border-color:#58a6ff;">
+      <div class="icon" style="color:#58a6ff;">&#x1F4CA;</div>
+      <h3>Clinic Dashboard</h3>
+      <p>View triage statistics, common diagnoses, and patient volume trends.</p>
+    </div>
+    <div class="feature-card" style="border-color:#d29922;">
+      <div class="icon" style="color:#d29922;">&#x26A0;&#xFE0F;</div>
+      <h3>Urgency Triage</h3>
+      <p>Built-in urgency classification — High, Medium, Low — to prioritize critical cases.</p>
+    </div>
+  </div>
+</div>
+<div class="footer">Smart Clinic Disease Triage &copy; 2026 | Random Forest Classifier</div>
+<script src="js/app.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  if (localStorage.getItem('ct_guest') === '1') {
+    localStorage.removeItem('ct_guest');
+    if (APP.getUsers().length === 0) {
+      APP.setUsers([
+        { id: 'admin', username: 'admin', email: 'admin@clinic.com', password: 'admin123', role: 'admin', created_at: new Date().toISOString() },
+        { id: 'demo', username: 'doctor', email: 'doctor@clinic.com', password: 'demo123', role: 'user', created_at: new Date().toISOString() }
+      ]);
+    }
+  }
+});
+</script>
+</body>
+</html>

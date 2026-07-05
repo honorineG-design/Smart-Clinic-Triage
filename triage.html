@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Triage - Smart Clinic</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<nav class="navbar"><a href="index.html" class="brand">&#x1F3E5; Smart Clinic Triage</a><div id="navLinks" class="nav-links"></div><div id="userMenu"></div></nav>
+<div class="container">
+  <div class="row">
+    <div class="col-6">
+      <div class="card">
+        <div class="card-header">&#x1F3E5; Symptom Triage</div>
+        <form id="triageForm">
+          <div class="form-row">
+            <div class="form-group"><label>Patient Name</label><input type="text" name="patient_name" class="form-control" required placeholder="Full name"></div>
+            <div class="form-group"><label>Age</label><input type="number" name="age" class="form-control" required min="1" max="120" value="30"></div>
+            <div class="form-group"><label>Gender</label><select name="gender" class="form-select"><option value="Male">Male</option><option value="Female">Female</option></select></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>Temperature (&deg;C)</label><input type="number" name="temperature" class="form-control" step="0.1" value="36.5" min="34" max="43"></div>
+            <div class="form-group"><label>Heart Rate (bpm)</label><input type="number" name="heart_rate" class="form-control" value="78" min="40" max="200"></div>
+            <div class="form-group"><label>Duration (days)</label><input type="number" name="duration_days" class="form-control" value="3" min="1" max="60"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>Blood Pressure</label><select name="blood_pressure" class="form-select"><option value="Normal">Normal</option><option value="High">High</option><option value="Low">Low</option></select></div>
+            <div class="form-group"><label>Glucose Level</label><select name="glucose" class="form-select"><option value="Normal">Normal</option><option value="High">High</option><option value="Low">Low</option></select></div>
+          </div>
+          <div style="margin-top:12px;">
+            <label style="color:#8b949e;font-size:0.85rem;margin-bottom:8px;display:block;">&#x1FA7A; Select Symptoms:</label>
+            <div id="symptomChips"></div>
+          </div>
+          <button type="submit" class="btn btn-danger" style="width:100%;justify-content:center;padding:10px;margin-top:14px;">&#x1F50D; Diagnose</button>
+        </form>
+      </div>
+    </div>
+    <div class="col-6" id="resultCol">
+      <div class="card" style="text-align:center;padding:60px 20px;">
+        <div style="font-size:4rem;color:#8b949e;">&#x1FA7A;</div>
+        <h4 style="color:#f0f6fc;margin-top:16px;">AI Symptom Triage</h4>
+        <p style="color:#8b949e;">Select symptoms and vitals, then click Diagnose to get AI prediction with confidence score and urgency level.</p>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="footer">Smart Clinic Disease Triage &copy; 2026</div>
+<script src="js/app.js"></script>
+<script src="js/model_data.js"></script>
+<script src="js/model.js"></script>
+<script>
+if (!APP.requireAuth()) {}
+const symptomChips = [
+  'fever','cough','headache','body_ache','fatigue','sore_throat','nausea','runny_nose',
+  'sneezing','chills','sweating','dizziness','vomiting','abdominal_pain','constipation',
+  'loss_appetite','weakness','rash','eye_pain','bleeding','chest_pain','blurred_vision',
+  'frequent_urination','excessive_thirst','numbness','slow_healing','diarrhea',
+  'dehydration','shortness_breath','sputum','light_sensitivity','sound_sensitivity','nasal_congestion'
+];
+document.addEventListener('DOMContentLoaded', () => {
+  const container = document.getElementById('symptomChips');
+  symptomChips.forEach(s => {
+    const chip = document.createElement('span');
+    chip.className = 'symptom-chip';
+    chip.textContent = s.replace(/_/g, ' ');
+    chip.dataset.symptom = s;
+    chip.onclick = () => { chip.classList.toggle('active'); };
+    container.appendChild(chip);
+  });
+});
+document.getElementById('triageForm').addEventListener('submit', function(e) {
+  e.preventDefault();
+  const fd = new FormData(this);
+  const form = Object.fromEntries(fd.entries());
+  document.querySelectorAll('.symptom-chip.active').forEach(chip => {
+    form[`symp_${chip.dataset.symptom}`] = '1';
+  });
+  TRIAGE.allSymptoms.forEach(s => { if (!form[`symp_${s}`]) form[`symp_${s}`] = '0'; });
+  const result = TRIAGE.diagnose(form);
+  const log = { id: APP.generateId(), ...form, ...result, date: new Date().toISOString() };
+  let logs = APP.getTriageLogs(); logs.push(log); APP.setTriageLogs(logs);
+  const topScores = result.allScores || [];
+  document.getElementById('resultCol').innerHTML = `
+    <div class="card" style="border-color:${result.urgencyColor};">
+      <div class="card-header" style="color:${result.urgencyColor};">&#x1F50D; Diagnosis Result</div>
+      <div style="text-align:center;padding:12px;">
+        <div class="diagnosis-card top">
+          <div style="font-size:1.5rem;font-weight:700;color:#f0f6fc;">${result.primaryDiagnosis}</div>
+          <div style="font-size:0.9rem;color:#8b949e;">Primary Diagnosis</div>
+          <div class="progress" style="margin-top:8px;max-width:250px;margin-left:auto;margin-right:auto;">
+            <div class="progress-bar progress-bar-danger" style="width:${result.confidence}%;">${result.confidence}% Match</div>
+          </div>
+        </div>
+        ${result.runnerUp ? `<div class="diagnosis-card secondary" style="margin-top:8px;">
+          <div style="font-weight:600;color:#f0f6fc;">${result.runnerUp.disease}</div>
+          <div style="font-size:0.85rem;color:#8b949e;">Differential: ${result.runnerUp.confidence}%</div>
+        </div>` : ''}
+        <div style="margin-top:12px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+          <span class="badge" style="background:${result.urgencyColor}22;color:${result.urgencyColor};border:1px solid ${result.urgencyColor};font-size:0.85rem;padding:5px 14px;">&#x26A0;&#xFE0F; ${result.urgency} Urgency</span>
+          <span class="badge badge-info">&#x1F321;&#xFE0F; ${result.temperature}&deg;C</span>
+          <span class="badge badge-info">&#x1F493; ${result.heartRate} bpm</span>
+          <span class="badge badge-info">&#x1F9F1; ${result.activeSymptomCount} symptoms</span>
+        </div>
+        ${result.matchingSymptoms.length > 0 ? `<div style="margin-top:12px;text-align:left;"><strong style="color:#f0f6fc;font-size:0.85rem;">&#x1F4CC; Key Indicators:</strong><br>${result.matchingSymptoms.map(s => `<span class="badge badge-danger" style="margin:2px;">${s.replace(/_/g,' ')}</span>`).join('')}</div>` : ''}
+        <div style="margin-top:10px;text-align:left;">
+          <strong style="color:#f0f6fc;font-size:0.85rem;">&#x1F4CA; Top Diagnoses:</strong><br>
+          ${topScores.map(([d, s], i) => `<div style="display:flex;justify-content:space-between;padding:3px 0;font-size:0.85rem;"><span>${i+1}. ${d}</span><span style="color:${s>50?'#f85149':'#8b949e'};">${s}%</span></div>`).join('')}
+        </div>
+      </div>
+    </div>
+    <div class="alert alert-warning" style="margin-top:8px;font-size:0.85rem;">&#x26A0;&#xFE0F; This is an AI-assisted triage tool. Always consult a qualified medical professional for diagnosis.</div>
+  `;
+});
+</script>
+</body>
+</html>

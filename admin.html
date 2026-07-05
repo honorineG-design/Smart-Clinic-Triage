@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin - Smart Clinic</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<nav class="navbar"><a href="index.html" class="brand">&#x1F3E5; Smart Clinic Triage</a><div id="navLinks" class="nav-links"></div><div id="userMenu"></div></nav>
+<div class="container">
+  <h3 style="color:#f0f6fc;margin-bottom:16px;">&#x1F6E1;&#xFE0F; Admin Panel</h3>
+  <div class="row" id="adminStats"></div>
+  <div class="row" style="margin-top:16px;">
+    <div class="col-6">
+      <div class="card"><div class="card-header">&#x1F465; Users</div><div style="max-height:300px;overflow-y:auto;"><table><thead><tr><th>ID</th><th>Username</th><th>Role</th><th>Joined</th></tr></thead><tbody id="usersBody"></tbody></table></div></div>
+    </div>
+    <div class="col-6">
+      <div class="card"><div class="card-header">&#x1F4CB; All Triages</div><div style="max-height:300px;overflow-y:auto;"><table><thead><tr><th>Patient</th><th>Diagnosis</th><th>Urgency</th><th>Date</th></tr></thead><tbody id="allTriageBody"></tbody></table></div></div>
+    </div>
+  </div>
+</div>
+<div class="footer">Smart Clinic Disease Triage &copy; 2026</div>
+<script src="js/app.js"></script>
+<script>
+if (!APP.requireAdmin()) {}
+document.addEventListener('DOMContentLoaded', () => {
+  const users = APP.getUsers(), logs = APP.getTriageLogs();
+  const high = logs.filter(l=>l.urgency==='High').length, med = logs.filter(l=>l.urgency==='Medium').length;
+  document.getElementById('adminStats').innerHTML = `
+    <div class="col-3"><div class="card stat-card" style="border-color:#f85149;"><div class="value" style="color:#f85149;">${users.length}</div><div class="label">Users</div></div></div>
+    <div class="col-3"><div class="card stat-card" style="border-color:#f85149;"><div class="value" style="color:#f85149;">${logs.length}</div><div class="label">Triages</div></div></div>
+    <div class="col-3"><div class="card stat-card" style="border-color:#d29922;"><div class="value" style="color:#d29922;">${high}</div><div class="label">High Urgency</div></div></div>
+    <div class="col-3"><div class="card stat-card" style="border-color:#d29922;"><div class="value" style="color:#d29922;">${med}</div><div class="label">Medium Urgency</div></div></div>
+  `;
+  document.getElementById('usersBody').innerHTML = users.map(u => `<tr><td><small>${u.id.slice(0,8)}</small></td><td><small>${u.username}</small></td><td><span class="badge ${u.role==='admin'?'badge-warning':'badge-info'}">${u.role}</span></td><td><small>${u.created_at?u.created_at.slice(0,10):'N/A'}</small></td></tr>`).join('');
+  document.getElementById('allTriageBody').innerHTML = logs.slice(-30).reverse().map(l => `<tr><td><small>${l.patient_name}</small></td><td><small>${l.primaryDiagnosis}</small></td><td><span class="badge ${l.urgency==='High'?'badge-danger':l.urgency==='Medium'?'badge-warning':'badge-success'}">${l.urgency}</span></td><td><small>${APP.formatDate(l.date)}</small></td></tr>`).join('') || '<tr><td colspan="4" style="text-align:center;color:#8b949e;">No triages yet</td></tr>';
+});
+</script>
+</body>
+</html>

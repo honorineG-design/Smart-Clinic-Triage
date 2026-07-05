@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Patients - Smart Clinic</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<nav class="navbar"><a href="index.html" class="brand">&#x1F3E5; Smart Clinic Triage</a><div id="navLinks" class="nav-links"></div><div id="userMenu"></div></nav>
+<div class="container">
+  <h3 style="color:#f0f6fc;margin-bottom:16px;">&#x1F465; Patient Triage History</h3>
+  <div class="row" style="margin-bottom:12px;">
+    <div class="col-4"><input type="text" id="searchInput" class="form-control" placeholder="&#x1F50D; Search patient name..." oninput="renderTable()"></div>
+    <div class="col-3">
+      <select id="urgencyFilter" class="form-select" onchange="renderTable()">
+        <option value="all">All Urgencies</option><option value="High">High</option><option value="Medium">Medium</option><option value="Low">Low</option>
+      </select>
+    </div>
+    <div class="col-3">
+      <button onclick="if(confirm('Clear all triage logs?')){APP.setTriageLogs([]);renderTable();}" class="btn btn-outline btn-sm">&#x1F5D1;&#xFE0F; Clear</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header" style="justify-content:space-between;"><span>&#x1F465; All Patients</span><span id="countBadge" class="badge badge-info"></span></div>
+    <div style="max-height:500px;overflow-y:auto;">
+      <table><thead><tr><th>Patient</th><th>Age</th><th>Diagnosis</th><th>Confidence</th><th>Symptoms</th><th>Urgency</th><th>Date</th></tr></thead><tbody id="tableBody"></tbody></table>
+    </div>
+  </div>
+</div>
+<div class="footer">Smart Clinic Disease Triage &copy; 2026</div>
+<script src="js/app.js"></script>
+<script>
+if (!APP.requireAuth()) {}
+function renderTable() {
+  const logs = APP.getTriageLogs();
+  const search = (document.getElementById('searchInput').value||'').toLowerCase();
+  const urg = document.getElementById('urgencyFilter').value;
+  let f = logs.filter(l => {
+    if (urg !== 'all' && l.urgency !== urg) return false;
+    if (search && !l.patient_name.toLowerCase().includes(search)) return false;
+    return true;
+  }).reverse();
+  document.getElementById('countBadge').textContent = f.length + ' of ' + logs.length;
+  if (f.length === 0) { document.getElementById('tableBody').innerHTML = '<tr><td colspan="7" style="text-align:center;color:#8b949e;padding:30px;">No patients found</td></tr>'; return; }
+  document.getElementById('tableBody').innerHTML = f.map(l => `
+    <tr><td><strong>${l.patient_name}</strong></td><td><small>${l.age}</small></td><td><small>${l.primaryDiagnosis}</small></td><td><small>${l.confidence}%</small></td><td><small>${l.activeSymptomCount}</small></td><td><span class="badge ${l.urgency==='High'?'badge-danger':l.urgency==='Medium'?'badge-warning':'badge-success'}">${l.urgency}</span></td><td><small>${APP.formatDate(l.date)}</small></td></tr>
+  `).join('');
+}
+document.addEventListener('DOMContentLoaded', renderTable);
+</script>
+</body>
+</html>
